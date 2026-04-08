@@ -18,7 +18,12 @@
         .glass { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.3); }
         .btn-primary { background-color: #7B68EE; transition: all 0.2s; }
         .btn-primary:hover:not(:disabled) { background-color: #6A5ACD; transform: translateY(-1px); }
-        .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        /* Custom Scrollbar for the batch results */
+        .custom-scrollbar::-webkit-scrollbar { width: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.2); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #7B68EE; border-radius: 10px; }
     </style>
 </head>
 <body class="min-h-screen py-10 px-4">
@@ -33,35 +38,10 @@
             <span class="mr-2"></span> Is this FC taken?
         </h2>
         <div class="flex flex-col sm:flex-row gap-2">
-            <input id="pinfoInput" type="text" placeholder="Enter FC or pid to query" class="flex-1 p-3 rounded-xl border-2 border-indigo-100 focus:border-indigo-400 outline-none">
+            <input id="pinfoInput" type="text" placeholder="Enter FC or pid to query" class="flex-1 p-3 rounded-xl border-2 border-indigo-100 focus:border-indigo-400 outline-none" onkeydown="if(event.key === 'Enter') handlePinfo()">
             <button onclick="handlePinfo()" class="btn-primary text-white px-8 py-3 rounded-xl font-semibold shadow-md">Check</button>
         </div>
         <div id="pinfoResult" class="mt-4 p-4 rounded-xl bg-white/50 border border-indigo-50 hidden text-indigo-900"></div>
-    </div>
-
-    <!-- <div class="glass p-8 rounded-3xl shadow-xl border border-white">
-        <h2 class="text-xl font-semibold text-indigo-800 mb-4 flex items-center">
-            <span class="mr-2"></span> Overwrite FC stored in .rkp (change the FC for a licence)
-        </h2>
-        <div class="space-y-4">
-            <input id="rkpIdInput" type="text" placeholder="Target FC/PID (make sure it's free!)" class="w-full p-3 rounded-xl border-2 border-indigo-100 focus:border-indigo-400 outline-none">
-
-            <div class="relative group">
-                <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-indigo-200 border-dashed rounded-xl cursor-pointer bg-white/30 group-hover:bg-indigo-50/50 transition">
-                    <div class="flex flex-col items-center justify-center pt-5 pb-6">
-                        <p id="fileName" class="text-sm text-indigo-600 font-medium">select or drop .rkp file</p>
-                    </div>
-                    <input id="rkpFile" type="file" class="hidden" accept=".rkp" onchange="updateFileName()"/>
-                </label>
-            </div>
-
-            <button onclick="handleRkpProcess()" class="w-full btn-primary text-white py-4 rounded-xl font-bold shadow-lg tracking-wider disabled">Patch (DOESNT CHECK IF FC IS VALID!!!!)</button>
-            <p id="rkpStatus" class="text-sm text-center font-medium"></p>
-        </div>
-    </div> -->
-
-    <div class="text-center">
-        <p style="font-size: small;">rkp patcher now over at <a href="/mkwii/rksys">mkwii/rksys</a></p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -89,7 +69,24 @@
         </div>
 
     </div>
-    <div class="text-center">
+
+    <div class="glass p-8 rounded-3xl shadow-xl border border-white mt-8">
+        <h2 class="text-xl font-semibold text-indigo-800 mb-2 flex items-center justify-center text-center">
+            Batch FC Checker (from&nbsp;<a href="https://github.com/hyperlexus/rr-fc-gen">rr-fc-gen</a>)
+        </h2>
+        <p class="text-center text-sm text-indigo-600 font-medium mb-6">Upload matches.txt file to scan (max 100 codes)</p>
+        
+        <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <input type="file" id="batchFileInput" accept=".txt" onclick="this.value = null" onchange="handleFileSelection()" class="block w-full text-sm text-indigo-500 file:mr-4 file:py-3 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-100 file:text-indigo-800 hover:file:bg-indigo-200 outline-none cursor-pointer">
+            <button onclick="handleBatchCheck()" id="batchBtn" class="btn-primary text-white px-8 py-3 rounded-xl font-semibold shadow-md w-full sm:w-auto whitespace-nowrap" disabled>check</button>
+        </div>
+        
+        <div id="batchMessage" class="mt-4 p-3 rounded-xl text-center font-semibold hidden"></div>
+        
+        <div id="batchResults" class="mt-6 max-h-80 overflow-y-auto space-y-3 hidden pr-2 custom-scrollbar">
+            </div>
+    </div>
+    <div class="text-center mt-8 text-indigo-800">
         <p>credits to lex for the fc gambling idea :bsmiley:</p>
         <p>thanks to chiara for help with css and lots of laughing while making this &lt;3</p>
     </div>
@@ -97,7 +94,6 @@
 </div>
 
 <script>
-    // --- CORE LOGIC ---
     function pidToFc(pid) {
         if (!pid || pid === 0) return "0";
         const buffer = new ArrayBuffer(8);
@@ -139,9 +135,7 @@
         return (crc ^ 0xFFFFFFFF) >>> 0;
     }
 
-    // --- NEW: STICK MOVEMENT CALCULATOR ---
     function calculateStickMovements(fc) {
-        // Map the grid (X, Y). '1' is top-left (0,0). '0' is bottom-middle (1,3).
         const pad = {
             '1': [0, 0], '2': [1, 0], '3': [2, 0],
             '4': [0, 1], '5': [1, 1], '6': [2, 1],
@@ -161,12 +155,6 @@
         return moves;
     }
 
-    function updateFileName() {
-        const file = document.getElementById('rkpFile').files[0];
-        if (file) document.getElementById('fileName').innerText = file.name;
-    }
-
-    // --- UI HANDLERS ---
     function handleConvert() {
         const val = document.getElementById('convInput').value.trim();
         const resEl = document.getElementById('convResult');
@@ -203,7 +191,6 @@
         const isFcInput = input.includes("-") || input.length === 12;
 
         if (isFcInput) {
-            // --- FC INPUT LOGIC ---
             const cleanedInput = input.replace(/-/g, "");
             pid = fcToPid(input);
             const trueFc = pidToFc(pid).padStart(12, '0');
@@ -213,8 +200,8 @@
                 box.innerHTML = `
                     <span class="text-red-600 font-bold">❌ Invalid Friend Code!</span><br>
                     <span class="text-sm text-indigo-800 mt-2 block">
-                        This specific combination of numbers is mathematically impossible.<br>
-                        (Did you mean: <strong class="text-indigo-900">${formatFc(trueFc)}</strong>?)
+                        This friend code is mathematically impossible.<br>
+                        (This would have been mangled to: <strong class="text-indigo-900">${formatFc(trueFc)}</strong>?)
                     </span>`;
                 return; 
             }
@@ -301,61 +288,6 @@
         }
     }
 
-    async function handleRkpProcess() {
-        const fileInput = document.getElementById('rkpFile');
-        const idInput = document.getElementById('rkpIdInput').value.trim();
-        const status = document.getElementById('rkpStatus');
-
-        if (!fileInput.files[0] || !idInput) {
-            status.innerText = "pls make sure to add a file AND a pid/fc :D";
-            return;
-        }
-
-        const pid = idInput.includes("-") ? fcToPid(idInput) : parseInt(idInput);
-        const file = fileInput.files[0];
-        const reader = new FileReader();
-
-        reader.onload = function(e) {
-            try {
-                const data = new Uint8Array(e.target.result);
-                const view = new DataView(data.buffer);
-
-                view.setUint32(0x5C, pid, false);
-
-                [0x4C, 0x58].forEach(off => {
-                    if (data[off] >= 255) throw new Error(`overflow at 0x${off.toString(16).toUpperCase()}`);
-                    data[off] += 1;
-                });
-
-                const crcSlice = data.slice(0x40, 0x7C);
-                const leBuffer = new Uint8Array(crcSlice.length);
-                for (let i = 0; i < crcSlice.length; i += 4) {
-                    leBuffer[i] = crcSlice[i+3];
-                    leBuffer[i+1] = crcSlice[i+2];
-                    leBuffer[i+2] = crcSlice[i+1];
-                    leBuffer[i+3] = crcSlice[i];
-                }
-
-                const crcVal = crc32(leBuffer);
-                view.setUint32(0x7C, crcVal, false);
-
-                const blob = new Blob([data], { type: "application/octet-stream" });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `modified_${file.name}`;
-                a.click();
-
-                status.className = "text-center text-green-600 font-bold mt-2";
-                status.innerText = "File successfully patched.";
-            } catch (err) {
-                status.className = "text-center text-red-600 font-bold mt-2";
-                status.innerText = `❌ ${err.message}`;
-            }
-        };
-        reader.readAsArrayBuffer(file);
-    }
-
     async function handleRandomFC() {
         const btn = document.getElementById('randomBtn');
         const resEl = document.getElementById('randomResult');
@@ -408,6 +340,114 @@
 
         btn.disabled = false;
         btn.innerText = "spin again!";
+    }
+
+    function handleFileSelection() {
+        const fileInput = document.getElementById('batchFileInput');
+        const btn = document.getElementById('batchBtn');
+        const msgDiv = document.getElementById('batchMessage');
+        const resultsDiv = document.getElementById('batchResults');
+        
+        if (fileInput.files.length > 0) {
+            btn.disabled = false;
+            btn.innerText = "check";
+            
+            msgDiv.classList.add('hidden');
+            resultsDiv.classList.add('hidden');
+            resultsDiv.innerHTML = '';
+        } else {
+            btn.disabled = true;
+            btn.innerText = "scan file!";
+        }
+    }
+
+    async function handleBatchCheck() {
+        const fileInput = document.getElementById('batchFileInput');
+        const msgDiv = document.getElementById('batchMessage');
+        const resultsDiv = document.getElementById('batchResults');
+        const btn = document.getElementById('batchBtn');
+
+        if (!fileInput.files.length) {
+            showError("you didnt select a matches.txt file first (this error shouldnt pop up)");
+            return;
+        }
+
+        msgDiv.classList.add('hidden');
+        resultsDiv.classList.add('hidden');
+        resultsDiv.innerHTML = ''; 
+
+        const file = fileInput.files[0];
+        const text = await file.text();
+
+        const regex = /(\d+)\s*->\s*([\d-]+)/g;
+        let matches = [];
+        let match;
+        
+        while ((match = regex.exec(text)) !== null) {
+            matches.push({ pid: parseInt(match[1]), fc: match[2] });
+        }
+
+        if (matches.length === 0) {
+            showError("no valid matches found. this only works with the txt file from rr-fc-gen.");
+            return;
+        }
+
+        if (matches.length > 100) {
+            showWarning(`info: only the first 100 codes will be scanned. you uploaded ${matches.length} matches`);
+            matches = matches.slice(0, 100);
+        }
+
+        resultsDiv.classList.remove('hidden');
+        btn.disabled = true;
+        btn.innerText = "Scanning...";
+
+        for (const item of matches) {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = "p-4 rounded-xl bg-white/60 border border-indigo-100 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-sm";
+            
+            const infoHtml = `<div class="text-indigo-900 font-mono font-bold">${item.fc} <span class="text-xs text-indigo-500 font-sans ml-2">(PID: ${item.pid})</span></div>`;
+            const statusDiv = document.createElement('div');
+            statusDiv.innerHTML = `<span class="animate-pulse text-indigo-600 text-sm font-semibold">checking...</span>`;
+            
+            itemDiv.innerHTML = infoHtml;
+            itemDiv.appendChild(statusDiv);
+            resultsDiv.appendChild(itemDiv);
+
+            try {
+                const response = await fetch("https://api.hyperlexus.uk/api/pinfo", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pid: item.pid })
+                });
+                
+                const data = await response.json();
+                
+                if (data.User) {
+                    statusDiv.innerHTML = `<span class="px-3 py-1 bg-red-100 text-red-700 rounded-lg text-sm font-bold border border-red-200">Taken by ${data.User.LastInGameSn}</span>`;
+                } else {
+                    statusDiv.innerHTML = `<span class="px-3 py-1 bg-green-100 text-green-700 rounded-lg text-sm font-bold border border-green-200">Free</span>`;
+                }
+            } catch (e) {
+                statusDiv.innerHTML = `<span class="px-3 py-1 bg-gray-200 text-gray-700 rounded-lg text-sm font-bold border border-gray-300">couldn't fetch. timeout?</span>`;
+            }
+        }
+
+        btn.disabled = true; 
+        btn.innerText = "finished scanning";
+    }
+
+    function showError(text) {
+        const msgDiv = document.getElementById('batchMessage');
+        msgDiv.className = "mt-4 p-3 rounded-xl text-center font-semibold bg-red-100 text-red-700 border border-red-200";
+        msgDiv.innerText = text;
+        msgDiv.classList.remove('hidden');
+    }
+
+    function showWarning(text) {
+        const msgDiv = document.getElementById('batchMessage');
+        msgDiv.className = "mt-4 p-3 rounded-xl text-center font-semibold bg-yellow-100 text-yellow-800 border border-yellow-300";
+        msgDiv.innerText = text;
+        msgDiv.classList.remove('hidden');
     }
 </script>
 </body>
