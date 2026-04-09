@@ -1,3 +1,6 @@
 venv
 backend/__pycache__
 backend/logs/
+backend/.env
+backend/gunicorn.ctl
+backend/routes/__pycache__/
