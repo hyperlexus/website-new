@@ -4,12 +4,8 @@ import requests
 import json
 import os
 
-from routes.confessions import confessions_bp
-
 app = Flask(__name__)
 CORS(app)
-
-app.register_blueprint(confessions_bp)
 
 def load_bot_data():
     db_path = "/home/hyperlexus/blueshellbot2/database.json"

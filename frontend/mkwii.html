@@ -59,21 +59,25 @@
             </a>
         </div>
         
-        <div class="glass p-8 rounded-3xl shadow-xl border border-white card-hover flex flex-col justify-between">          
+        <div class="glass p-8 rounded-3xl shadow-xl border border-white opacity-80 flex flex-col justify-between relative overflow-hidden">
+            <div class="absolute top-4 right-4 bg-gray-200 text-gray-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-widest">
+                disabled
+            </div>
+            
             <div>
-                <h2 class="text-2xl font-bold text-indigo-900 mb-2">RR Confessions</h2>
-                <p class="text-indigo-700 leading-relaxed mb-6">
-                    anonymous confessions for Retro Rewind
+                <h2 class="text-2xl font-bold text-gray-400 mb-2">Retro Rewind Confessions</h2>
+                <p class="text-gray-400/70 leading-relaxed mb-6">
+                    anonymous confessions for retro rewind
                 </p>
             </div>
-            <a href="/mkwii/confessions" class="btn-primary text-white text-center py-4 rounded-2xl font-bold shadow-lg tracking-wide">
-                go to confessions
-            </a>
+            <button disabled class="bg-gray-100 text-gray-400 text-center py-4 rounded-2xl font-bold cursor-not-allowed">
+                discontinued
+            </button>
         </div>
 
         <div class="glass p-8 rounded-3xl shadow-xl border border-white opacity-80 flex flex-col justify-between relative overflow-hidden">
             <div class="absolute top-4 right-4 bg-indigo-200 text-indigo-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-widest">
-                Coming Soon
+                coming one day
             </div>
             
             <div>
@@ -83,7 +87,7 @@
                 </p>
             </div>
             <button disabled class="bg-indigo-100 text-indigo-300 text-center py-4 rounded-2xl font-bold cursor-not-allowed">
-                planned! soon.
+                planned
             </button>
         </div>
 
