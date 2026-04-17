@@ -5,7 +5,6 @@ import requests
 import json
 import os
 
-# --- NEW: Import database and blueprint ---
 from fw_db.models import db
 from routes.fzk import fzk_bp
 
@@ -15,14 +14,10 @@ load_dotenv()
 app = Flask(__name__)
 CORS(app)
 
-# --- NEW: Database Configuration ---
-# Creates a file 'fzk_database.db' in the same directory as main.py
 base_dir = os.path.abspath(os.path.dirname(__file__))
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(base_dir, 'fzk_database.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-# Initialize the DB with the Flask app
 db.init_app(app)
-# Register the blueprint routes
 app.register_blueprint(fzk_bp)
 
 def load_bot_data():
