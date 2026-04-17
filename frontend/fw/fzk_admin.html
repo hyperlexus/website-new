@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Fahrzeugkunde / Modify</title>
+    <style>
+        :root {
+            --bg-dark: #121212; --bg-panel: #1e1e1e; --text-main: #f5f5f5;
+            --fire-red: #d32f2f; --fire-red-hover: #b71c1c; --border-color: #333333;
+        }
+        body { background-color: var(--bg-dark); color: var(--text-main); font-family: sans-serif; margin: 0; padding: 20px; }
+        .container { max-width: 1000px; margin: auto; }
+        
+        .overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.9); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-box { background: var(--bg-panel); padding: 30px; border-radius: 8px; border-top: 5px solid var(--fire-red); width: 400px; }
+        .modal-box input, .modal-box select { width: 100%; padding: 10px; margin-bottom: 15px; box-sizing: border-box; background: var(--bg-dark); color: white; border: 1px solid var(--border-color); border-radius: 4px; }
+        
+        button { background-color: var(--fire-red); color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: var(--fire-red-hover); }
+        .btn-small { padding: 5px 10px; font-size: 12px; margin-right: 5px; }
+        .btn-delete { background-color: #555; }
+        .btn-delete:hover { background-color: #ff3333; }
+        .btn-cancel { background-color: #444; }
+
+        .tab-bar { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; }
+        .tab-btn { background-color: transparent; border: 1px solid var(--border-color); }
+        .tab-btn.active { background-color: var(--fire-red); border-color: var(--fire-red); }
+
+        .panel { background: var(--bg-panel); padding: 15px; margin-bottom: 20px; border-radius: 4px; }
+        .input-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .input-row > * { flex: 1; padding: 8px; background: var(--bg-dark); color: white; border: 1px solid var(--border-color); border-radius:4px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: #333; }
+        
+        .header-bar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="loginScreen" class="overlay">
+        <div class="modal-box" style="text-align: center;">
+            <h2>Admin Login</h2>
+            <input type="password" id="adminPassword" placeholder="Passwort eingeben">
+            <button onclick="checkLogin()" style="width: 100%; margin-bottom: 15px;">Einloggen</button>
+            <a href="fahrzeugkunde" style="color: #888; font-size: 12px; text-decoration: none;">Zurück zur normalen Ansicht</a>
+        </div>
+    </div>
+
+    <div id="editModal" class="overlay" style="display: none;">
+        <div class="modal-box">
+            <h3>Ausrüstung bearbeiten</h3>
+            <input type="hidden" id="editItemId">
+            <label>Name:</label> <input type="text" id="editName">
+            <label>Menge:</label> <input type="number" id="editQty" min="1">
+            <label>Neues Fahrzeug:</label> <select id="editVehicle" onchange="ladeGeraeteraeumeFuerEdit()"></select>
+            <label>Neuer Raum:</label> <select id="editCompartment"></select>
+            <label>Kiste (optional):</label> <input type="text" id="editBox">
+            <div style="display: flex; gap: 10px;">
+                <button onclick="speichereEdit()" style="flex: 1;">Speichern</button>
+                <button onclick="schliesseEditModal()" class="btn-cancel" style="flex: 1;">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="editVehicleModal" class="overlay" style="display: none;">
+        <div class="modal-box">
+            <h3>Fahrzeug bearbeiten</h3>
+            <input type="hidden" id="editVehId">
+            <label>Funkrufname (z.B. 61/1):</label> <input type="text" id="editVehCallsign">
+            <label>Typ/Name (z.B. Rüstwagen):</label> <input type="text" id="editVehName">
+            <div style="display: flex; gap: 10px;">
+                <button onclick="speichereEditVehicle()" style="flex: 1;">Speichern</button>
+                <button onclick="schliesseEditVehicleModal()" class="btn-cancel" style="flex: 1;">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container" id="dashboard" style="display: none;">
+        <div class="header-bar">
+            <h1>Admin Dashboard</h1>
+            <a href="fahrzeugkunde"><button class="btn-cancel">Admin Bereich verlassen</button></a>
+        </div>
+
+        <div class="tab-bar">
+            <button class="tab-btn active" id="btnTabItems" onclick="switchTab('items')">🎒 Ausrüstung verwalten</button>
+            <button class="tab-btn" id="btnTabVehicles" onclick="switchTab('vehicles')">🚒 Fahrzeuge & Räume</button>
+        </div>
+
+        <div id="tabItems">
+            <div class="panel">
+                <h3>Neu anlegen</h3>
+                <div class="input-row">
+                    <input type="text" id="newName" placeholder="Name (z.B. Besen)" style="flex:2;">
+                    <input type="number" id="newQty" value="1" style="flex:0.5;">
+                    <select id="newVehicle" onchange="ladeGeraeteraeume('newVehicle', 'newCompartment')" style="flex:1;"></select>
+                    <select id="newCompartment" style="flex:1;"><option value="">Fahrzeug wählen...</option></select>
+                    <input type="text" id="newBox" placeholder="Kiste (z.B. G1.1)" style="flex:1;">
+                    <button onclick="erstelleItem()">Speichern</button>
+                </div>
+            </div>
+            <table>
+                <thead><tr><th>ID</th><th>Menge</th><th>Name</th><th>Ort</th><th>Aktionen</th></tr></thead>
+                <tbody id="inventoryTable"></tbody>
+            </table>
+        </div>
+
+        <div id="tabVehicles" style="display: none;">
+            <div style="display: flex; gap: 20px;">
+                
+                <div class="panel" style="flex: 1;">
+                    <h3>Fahrzeuge</h3>
+                    <div class="input-row">
+                        <input type="text" id="newVehicleCallsign" placeholder="Funkrufname (z.B. 41/1)">
+                        <input type="text" id="newVehicleName" placeholder="Typ (z.B. LF 20)">
+                    </div>
+                    <button onclick="erstelleFahrzeug()" style="width: 100%; margin-bottom: 15px;">Fahrzeug hinzufügen</button>
+                    <table><tbody id="vehicleTable"></tbody></table>
+                </div>
+
+                <div class="panel" style="flex: 1;">
+                    <h3>Geräteräume verwalten</h3>
+                    <select id="compMasterSelect" onchange="ladeRaeumeFuerTabelle()" style="width: 100%; padding: 10px; margin-bottom: 15px; background: var(--bg-dark); color: white; border: 1px solid var(--border-color);"></select>
+                    
+                    <div class="input-row">
+                        <input type="text" id="newCompName" placeholder="Neuer Raum (z.B. G1, MR)">
+                        <button onclick="erstelleRaum()">Hinzufügen</button>
+                    </div>
+                    
+                    <table><tbody id="compartmentTable"></tbody></table>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const API_BASE_URL = "https://api.hyperlexus.uk/api/fzk";
+        let sessionToken = "";
+        let alleFahrzeuge = []; 
+
+        async function apiCall(endpoint, method = 'GET', body = null) {
+            const options = { method: method, headers: { 'Authorization': `Bearer ${sessionToken}` } };
+            if (body) { options.headers['Content-Type'] = 'application/json'; options.body = JSON.stringify(body); }
+            const res = await fetch(`${API_BASE_URL}${endpoint}`, options);
+            if (res.status === 401 || res.status === 403) { alert("Zugriff verweigert!"); return null; }
+            return res;
+        }
+
+        function checkLogin() {
+            const pw = document.getElementById('adminPassword').value;
+            if(!pw) return;
+            sessionToken = pw;
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            initDashboard();
+        }
+        document.getElementById('adminPassword').addEventListener('keypress', e => { if(e.key === 'Enter') checkLogin(); });
+
+        function switchTab(tab) {
+            document.getElementById('tabItems').style.display = tab === 'items' ? 'block' : 'none';
+            document.getElementById('tabVehicles').style.display = tab === 'vehicles' ? 'block' : 'none';
+            document.getElementById('btnTabItems').classList.toggle('active', tab === 'items');
+            document.getElementById('btnTabVehicles').classList.toggle('active', tab === 'vehicles');
+        }
+
+        async function initDashboard() {
+            await ladeAlleFahrzeuge(); 
+            ladeGesamtesInventar();
+            ladeFahrzeugeTabelle();
+        }
+
+        async function ladeAlleFahrzeuge() {
+            const res = await fetch(`${API_BASE_URL}/vehicles`);
+            alleFahrzeuge = await res.json();
+            
+            const dropNeu = document.getElementById('newVehicle');
+            const dropEdit = document.getElementById('editVehicle');
+            const dropMasterComp = document.getElementById('compMasterSelect'); // Das neue Master-Dropdown
+            
+            let html = '<option value="">Fahrzeug wählen...</option>';
+            alleFahrzeuge.forEach(v => html += `<option value="${v.id}">${v.callsign}</option>`);
+            
+            dropNeu.innerHTML = dropEdit.innerHTML = dropMasterComp.innerHTML = html;
+        }
+
+        async function ladeGeraeteraeume(vidSelectId, compSelectId, selectedCompId = null) {
+            const vid = document.getElementById(vidSelectId).value;
+            const sel = document.getElementById(compSelectId);
+            sel.innerHTML = '<option value="">Türe wählen...</option>';
+            if(!vid) return;
+
+            const res = await fetch(`${API_BASE_URL}/vehicles/${vid}/compartments`);
+            const compartments = await res.json();
+            compartments.forEach(c => {
+                sel.innerHTML += `<option value="${c.id}" ${c.id == selectedCompId ? 'selected' : ''}>${c.designation}</option>`;
+            });
+        }
+
+        async function ladeGesamtesInventar() {
+            const res = await fetch(`${API_BASE_URL}/search`);
+            const items = await res.json();
+            const tbody = document.getElementById('inventoryTable');
+            tbody.innerHTML = '';
+            items.forEach(item => {
+                const ort = `${item.vehicle} -> ${item.compartment} ${item.box ? '('+item.box+')' : ''}`;
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${item.id}</td><td>${item.quantity}</td><td><strong>${item.name}</strong></td><td>${ort}</td>
+                        <td>
+                            <button class="btn-small" onclick="oeffneEditModal(${item.id}, '${item.name.replace(/'/g, "\\'")}', ${item.quantity}, ${item.vehicle_id}, '${item.box || ''}')">Edit</button>
+                            <button class="btn-small btn-delete" onclick="loescheItem(${item.id}, '${item.name.replace(/'/g, "\\'")}')">🗑️</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        async function erstelleItem() {
+            const data = {
+                name: document.getElementById('newName').value,
+                quantity: parseInt(document.getElementById('newQty').value),
+                compartment_id: document.getElementById('newCompartment').value,
+                box_name: document.getElementById('newBox').value
+            };
+            if(!data.name || !data.compartment_id) { alert("name and door required"); return; }
+            const res = await apiCall('/items', 'POST', data);
+            if(res && res.ok) { document.getElementById('newName').value = ''; document.getElementById('newBox').value = ''; ladeGesamtesInventar(); }
+        }
+
+        async function loescheItem(id, name) {
+            if(!confirm(`"${name}" wirklich löschen?`)) return;
+            const res = await apiCall(`/items/${id}`, 'DELETE');
+            if(res && res.ok) ladeGesamtesInventar();
+        }
+
+        function oeffneEditModal(id, name, qty, vid, box) {
+            document.getElementById('editItemId').value = id;
+            document.getElementById('editName').value = name;
+            document.getElementById('editQty').value = qty;
+            document.getElementById('editVehicle').value = vid;
+            document.getElementById('editBox').value = box;
+            ladeGeraeteraeumeFuerEdit().then(() => document.getElementById('editModal').style.display = 'flex');
+        }
+        function schliesseEditModal() { document.getElementById('editModal').style.display = 'none'; }
+        async function ladeGeraeteraeumeFuerEdit() { await ladeGeraeteraeume('editVehicle', 'editCompartment'); }
+
+        async function speichereEdit() {
+            const id = document.getElementById('editItemId').value;
+            const compId = document.getElementById('editCompartment').value;
+            const data = { name: document.getElementById('editName').value, quantity: parseInt(document.getElementById('editQty').value), box_name: document.getElementById('editBox').value };
+            if (compId) data.compartment_id = compId; 
+            const res = await apiCall(`/items/${id}`, 'PUT', data);
+            if(res && res.ok) { schliesseEditModal(); ladeGesamtesInventar(); }
+        }
+
+        function ladeFahrzeugeTabelle() {
+            const tbody = document.getElementById('vehicleTable');
+            tbody.innerHTML = '';
+            alleFahrzeuge.forEach(v => {
+                tbody.innerHTML += `<tr><td><strong>${v.callsign}</strong> (${v.name})</td>
+                <td style="text-align: right;">
+                    <button class="btn-small" onclick="oeffneEditVehicleModal(${v.id}, '${v.callsign}', '${v.name}')">Edit</button>
+                    <button class="btn-small btn-delete" onclick="loescheFahrzeug(${v.id}, '${v.callsign}')">🗑️</button>
+                </td></tr>`;
+            });
+        }
+
+        async function erstelleFahrzeug() {
+            const data = { callsign: document.getElementById('newVehicleCallsign').value, name: document.getElementById('newVehicleName').value };
+            if(!data.callsign || !data.name) return alert("Daten fehlen!");
+            const res = await apiCall('/vehicles', 'POST', data);
+            if(res && res.ok) { document.getElementById('newVehicleCallsign').value = ''; document.getElementById('newVehicleName').value = ''; await ladeAlleFahrzeuge(); ladeFahrzeugeTabelle(); }
+        }
+
+        async function loescheFahrzeug(id, callsign) {
+            if(!confirm(`ACHTUNG: Fahrzeug ${callsign} UND der komplette Inhalt werden gelöscht!`)) return;
+            const res = await apiCall(`/vehicles/${id}`, 'DELETE');
+            if(res && res.ok) { await ladeAlleFahrzeuge(); ladeFahrzeugeTabelle(); ladeGesamtesInventar(); document.getElementById('compartmentTable').innerHTML = ''; }
+        }
+
+        function oeffneEditVehicleModal(id, callsign, name) {
+            document.getElementById('editVehId').value = id;
+            document.getElementById('editVehCallsign').value = callsign;
+            document.getElementById('editVehName').value = name;
+            document.getElementById('editVehicleModal').style.display = 'flex';
+        }
+
+        function schliesseEditVehicleModal() { document.getElementById('editVehicleModal').style.display = 'none'; }
+
+        async function speichereEditVehicle() {
+            const id = document.getElementById('editVehId').value;
+            const data = {
+                callsign: document.getElementById('editVehCallsign').value,
+                name: document.getElementById('editVehName').value
+            };
+            const res = await apiCall(`/vehicles/${id}`, 'PUT', data);
+            if(res && res.ok) {
+                schliesseEditVehicleModal();
+                await ladeAlleFahrzeuge();
+                ladeFahrzeugeTabelle();
+                ladeGesamtesInventar();
+            }
+        }
+
+        async function ladeRaeumeFuerTabelle() {
+            const vid = document.getElementById('compMasterSelect').value;
+            const tbody = document.getElementById('compartmentTable');
+            tbody.innerHTML = '';
+            if(!vid) return;
+
+            const res = await fetch(`${API_BASE_URL}/vehicles/${vid}/compartments`);
+            const compartments = await res.json();
+            compartments.forEach(c => {
+                tbody.innerHTML += `<tr><td><strong>${c.designation}</strong></td>
+                <td style="text-align: right;"><button class="btn-small btn-delete" onclick="loescheRaum(${c.id}, '${c.designation}')">🗑️</button></td></tr>`;
+            });
+        }
+
+        async function erstelleRaum() {
+            const vid = document.getElementById('compMasterSelect').value;
+            const designation = document.getElementById('newCompName').value;
+            
+            if(!vid) return alert("Bitte wähle zuerst oben ein Fahrzeug aus!");
+            if(!designation) return alert("Bitte gib einen Namen für den Raum ein!");
+
+            const data = { vehicle_id: vid, designation: designation };
+            const res = await apiCall('/compartments', 'POST', data);
+            
+            if(res && res.ok) {
+                document.getElementById('newCompName').value = '';
+                ladeRaeumeFuerTabelle();
+            }
+        }
+
+        async function loescheRaum(id, name) {
+            if(!confirm(`Geräteraum ${name} inkl. Ausrüstung löschen?`)) return;
+            const res = await apiCall(`/compartments/${id}`, 'DELETE');
+            if(res && res.ok) { ladeRaeumeFuerTabelle(); ladeGesamtesInventar(); }
+        }
+    </script>
+</body>
+</html>

@@ -4,3 +4,6 @@ backend/logs/
 backend/.env
 backend/gunicorn.ctl
 backend/routes/__pycache__/
+*.pyc
+fzk_database.db
+setup_db.py

@@ -1,4 +1,5 @@
 requests
 flask-cors
 flask
+Flask-SQLAlchemy
 python-dotenv
