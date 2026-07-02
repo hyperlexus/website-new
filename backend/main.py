@@ -21,7 +21,7 @@ db.init_app(app)
 app.register_blueprint(fzk_bp)
 
 def load_bot_data():
-    db_path = "/home/hyperlexus/blueshellbot2/database.json"
+    db_path = "/home/hyperlexus/blueshellbot2/Storage/pizza_commands.json"
     if not os.path.exists(db_path):
         return None
     with open(db_path, 'r') as f:
@@ -57,8 +57,8 @@ def get_bot_commands():
     if data is None:
         return jsonify({"error": "Database not found"}), 404
     
-    commands = data.get("p_commands", [])
-    return jsonify(commands)
+    return jsonify(data)
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=3008)
+    print(load_bot_data())
+    app.run(host='0.0.0.0', port=3009)

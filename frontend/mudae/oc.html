@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mudae $oc Simulator</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --text-color: #e0e0e0;
+            --nav-bg: #1e1e1e;
+            --nav-hover: #333333;
+            --grid-bg: #1e1e1e;
+            --cell-bg: #2d2d2d;
+            --cell-hover: #3d3d3d;
+            --primary: #bb86fc;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            transition: background-color 0.5s ease;
+        }
+
+        nav {
+            background-color: var(--nav-bg);
+            width: 100%;
+            padding: 1rem 0;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        nav a {
+            color: var(--text-color);
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            background-color: var(--cell-bg);
+            transition: background-color 0.2s;
+            font-weight: bold;
+        }
+
+        nav a:hover {
+            background-color: var(--nav-hover);
+        }
+
+        nav a.active {
+            background-color: var(--primary);
+            color: #121212;
+        }
+
+        .stats-container {
+            margin: 20px 0;
+            display: flex;
+            gap: 40px;
+            background-color: var(--nav-bg);
+            padding: 20px 40px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        }
+
+        .stat-box {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-top: 5px;
+        }
+
+        .active-game-info {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .game-container {
+            background-color: var(--grid-bg);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            margin-bottom: 20px;
+            transition: box-shadow 0.5s ease;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 60px);
+            grid-template-rows: repeat(5, 60px);
+            gap: 5px;
+        }
+
+        .cell {
+            background-color: var(--cell-bg);
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: background-color 0.2s, transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .cell:hover {
+            background-color: var(--cell-hover);
+        }
+
+        .cell:active {
+            transform: scale(0.95);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        button.action-btn {
+            padding: 10px 20px;
+            font-size: 1rem;
+            background-color: var(--primary);
+            color: #121212;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button.action-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* Perfect Game Rainbow Animation */
+        @keyframes rainbow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .rainbow-mode {
+            background: linear-gradient(124deg, #ff2400, #e81d1d, #e8b71d, #e3e81d, #1de840, #1ddde8, #2b1de8, #dd00f3, #dd00f3);
+            background-size: 1800% 1800%;
+            animation: rainbow 3s ease infinite;
+            box-shadow: 0 0 20px 5px rgba(255, 255, 255, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="/mudae/oc" class="active">$oc Simulator</a>
+    <a href="/mudae/oq">$oq Simulator</a>
+</nav>
+
+<div class="stats-container">
+    <div class="stat-box">
+        <div>Total Spheres Won</div>
+        <div id="total-won" class="stat-value">0</div>
+    </div>
+    <div class="stat-box">
+        <div>Games Played</div>
+        <div id="games-played" class="stat-value">0</div>
+    </div>
+    <div class="stat-box">
+        <div>Avg Win per $oc</div>
+        <div id="avg-win" class="stat-value">0.0</div>
+    </div>
+</div>
+
+<div class="active-game-info">
+    <div>Current Win: <span id="current-score" style="color: var(--primary);">0</span></div>
+    <div>Clicks Left: <span id="clicks-left" style="color: var(--primary);">5</span></div>
+</div>
+
+<div class="game-container" id="game-container">
+    <div class="grid" id="game-grid">
+    </div>
+</div>
+
+<div class="controls">
+    <button class="action-btn" onclick="initGame()">Start New Game</button>
+</div>
+
+<script>
+    let totalSpheresWon = 0;
+    let gamesPlayed = 0;
+
+    let gridData = [];
+    let currentScore = 0;
+    let clicksRemaining = 5;
+    let gameActive = true;
+
+    const gameGrid = document.getElementById('game-grid');
+    const gameContainer = document.getElementById('game-container');
+    const totalWonEl = document.getElementById('total-won');
+    const gamesPlayedEl = document.getElementById('games-played');
+    const avgWinEl = document.getElementById('avg-win');
+    const currentScoreEl = document.getElementById('current-score');
+    const clicksLeftEl = document.getElementById('clicks-left');
+
+    const valueMap = {
+        'blue': 10,
+        'teal': 20,
+        'green': 35,
+        'yellow': 55,
+        'orange': 90,
+        'red': 150
+    };
+
+    function shuffle(array) {
+        let currentIndex = array.length, randomIndex;
+        while (currentIndex !== 0) {
+            randomIndex = Math.floor(Math.random() * currentIndex);
+            currentIndex--;
+            [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+        }
+        return array;
+    }
+
+    function initGame() {
+        gameActive = true;
+        currentScore = 0;
+        clicksRemaining = 5;
+        gridData = [];
+
+        currentScoreEl.textContent = currentScore;
+        clicksLeftEl.textContent = clicksRemaining;
+        gameGrid.innerHTML = '';
+        gameContainer.classList.remove('rainbow-mode');
+
+        for (let i = 0; i < 25; i++) {
+            const btn = document.createElement('button');
+            btn.classList.add('cell');
+            btn.dataset.index = i;
+            btn.onclick = () => handleCellClick(i, btn);
+            gameGrid.appendChild(btn);
+
+            gridData.push({
+                index: i,
+                revealed: false,
+                colorName: '',
+                hexCode: '',
+                value: 0
+            });
+        }
+
+        // put red somewhere random except in the middle
+        let validRedIndices = Array.from({length: 25}, (_, i) => i).filter(i => i !== 12);
+        let rIndex = validRedIndices[Math.floor(Math.random() * validRedIndices.length)];
+        let rx = rIndex % 5;
+        let ry = Math.floor(rIndex / 5);
+
+        let adj = [], diag = [], rowcol = [], blue = [];
+
+        // sort all tiles
+        for (let i = 0; i < 25; i++) {
+            if (i === rIndex) continue;
+            let x = i % 5;
+            let y = Math.floor(i / 5);
+            let dx = Math.abs(x - rx);
+            let dy = Math.abs(y - ry);
+
+            if (dx + dy === 1) {
+                adj.push(i);
+            } else if (dx === dy) {
+                diag.push(i);
+            } else if (dx === 0 || dy === 0) {
+                rowcol.push(i);
+            } else {
+                blue.push(i);
+            }
+        }
+
+        // make the board
+        shuffle(adj);
+        let oranges = adj.slice(0, 2);
+        let unusedAdj = adj.slice(2);
+
+        shuffle(diag);
+        let yellows = diag.slice(0, 3);
+        let unusedDiag = diag.slice(3);
+
+        let greenPool = rowcol.concat(unusedAdj);
+        shuffle(greenPool);
+        let greens = greenPool.slice(0, 4);
+        let unusedGreenPool = greenPool.slice(4);
+
+        let teals = unusedDiag.concat(unusedGreenPool);
+        const colorMap = {
+            'red': '#e53935',
+            'orange': '#fb8c00',
+            'yellow': '#fdd835',
+            'green': '#43a047',
+            'teal': '#00acc1',
+            'blue': '#3949ab'
+        };
+
+        const setTile = (indices, color) => {
+            indices.forEach(i => {
+                gridData[i].colorName = color;
+                gridData[i].hexCode = colorMap[color];
+                gridData[i].value = valueMap[color];
+            });
+        };
+
+        setTile([rIndex], 'red');
+        setTile(oranges, 'orange');
+        setTile(yellows, 'yellow');
+        setTile(greens, 'green');
+        setTile(teals, 'teal');
+        setTile(blue, 'blue');
+    }
+
+    function handleCellClick(index, btnEl) {
+        if (!gameActive || gridData[index].revealed) return;
+
+        const cellData = gridData[index];
+        cellData.revealed = true;
+        btnEl.style.backgroundColor = cellData.hexCode;
+        currentScore += cellData.value;
+        clicksRemaining--;
+        currentScoreEl.textContent = currentScore;
+        clicksLeftEl.textContent = clicksRemaining;
+
+        // gammel ofen
+        if (clicksRemaining === 0) {
+            infinityWar();
+        }
+    }
+
+    function infinityWar() {
+        gameActive = false;
+        totalSpheresWon += currentScore;
+        gamesPlayed++;
+        totalWonEl.textContent = totalSpheresWon;
+        gamesPlayedEl.textContent = gamesPlayed;
+        avgWinEl.textContent = (totalSpheresWon / gamesPlayed).toFixed(1);
+
+        if (currentScore === 440) {
+            gameContainer.classList.add('rainbow-mode');
+        }
+        gridData.forEach((data, i) => {
+            if (!data.revealed) {
+                const element = document.querySelector(`.cell[data-index="${i}"]`);
+                element.style.backgroundColor = data.hexCode;
+                element.style.opacity = '0.3';
+            }
+        });
+    }
+
+    initGame();
+</script>
+</body>
+</html>

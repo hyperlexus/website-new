@@ -83,11 +83,36 @@
         async function fetchCommands() {
             try {
                 const response = await fetch('https://api.hyperlexus.uk/api/bot/commands');
-                const commands = await response.json();
+                const rawData = await response.json();
                 const tbody = document.getElementById('table-body');
                 document.getElementById('loading').classList.add('hidden');
 
-                commands.forEach(cmd => {
+                let commandsArray = [];
+
+                // 1. Check if the JSON still has the "p_commands" wrapper
+                if (rawData.p_commands) {
+                    if (Array.isArray(rawData.p_commands)) {
+                        // Handle OLD format: {"p_commands": [{time: "123", read: "a", write: "b"}]}
+                        commandsArray = rawData.p_commands;
+                    } else {
+                        // Handle NEW format but wrapped: {"p_commands": {"123": {read: "a", write: "b"}}}
+                        commandsArray = Object.entries(rawData.p_commands).map(([cmdTime, cmdDetails]) => ({
+                            time: cmdTime,
+                            ...cmdDetails
+                        }));
+                    }
+                } else {
+                    // 2. Handle NEW flattened dictionary format: {"123": {read: "a", write: "b"}}
+                    commandsArray = Object.entries(rawData).map(([cmdTime, cmdDetails]) => ({
+                        time: cmdTime,
+                        ...cmdDetails
+                    }));
+                }
+
+                // Sort by newest first
+                commandsArray.sort((a, b) => b.time - a.time);
+
+                commandsArray.forEach(cmd => {
                     const row = document.createElement('tr');
                     row.className = "hover:bg-slate-800/30 transition-all duration-200 group";
 

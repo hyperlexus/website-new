@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Competitive Counting™ Tutorial</title>
+    <style>
+        /* --- THEME COLORS --- */
+        :root {
+          --bg-page: #e0f2fe;       /* Light blue background */
+          --bg-button: #bae6fd;     /* Slightly darker blue for buttons */
+          --accent-lavender: #c4b5fd; /* Lavender accent for hover/active */
+          --border-dark: #0f172a;   /* Crisp, stark border color */
+          --text-main: #1e293b;     /* Dark readable text */
+          --bg-panel: #ffffff;      /* White for expanded text areas */
+        }
+
+        body {
+          background-color: var(--bg-page);
+          color: var(--text-main);
+          font-family: Arial, Helvetica, sans-serif;
+          margin: 0;
+          padding: 40px 20px;
+          line-height: 1.6;
+        }
+
+        .tutorial-container {
+          max-width: 900px;
+          margin: 0 auto;
+        }
+
+        h1 {
+          text-transform: uppercase;
+          text-align: center;
+          border-bottom: 4px solid var(--border-dark);
+          padding-bottom: 10px;
+          margin-bottom: 30px;
+        }
+
+        /* --- ACCORDION BUTTONS --- */
+        .accordion-item {
+          margin-bottom: 12px;
+        }
+
+        .accordion-btn {
+          background-color: var(--bg-button);
+          color: var(--text-main);
+          cursor: pointer;
+          padding: 20px;
+          width: 100%;
+          text-align: left;
+          border: 2px solid var(--border-dark);
+          border-radius: 0;
+          outline: none;
+          font-size: 1.25rem;
+          font-weight: bold;
+          transition: background-color 0.15s linear;
+        }
+        .accordion-btn:hover,
+        .accordion-btn.active {
+          background-color: var(--accent-lavender);
+        }
+
+        .accordion-btn.active {
+          border-bottom: 2px solid var(--accent-lavender);
+        }
+
+        .panel {
+          background-color: var(--bg-panel);
+          max-height: 0;
+          overflow: hidden;
+          transition: max-height 0.2s ease-out;
+          border-left: 2px solid var(--border-dark);
+          border-right: 2px solid var(--border-dark);
+          border-bottom: 0px solid var(--border-dark);
+          border-radius: 0;
+        }
+
+        .panel-content {
+          padding: 20px;
+        }
+
+        code {
+          background-color: #f1f5f9;
+          color: #b91c1c;
+          padding: 3px 6px;
+          border: 1px solid #cbd5e1;
+          font-family: 'Courier New', Courier, monospace;
+          font-weight: bold;
+          font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+
+<div class="tutorial-container">
+    <h1>Tutorial for Competitive Counting™</h1>
+
+    <div class="accordion-item">
+        <button class="accordion-btn">1. The Basics of Counting</button>
+        <div class="panel">
+            <div class="panel-content">
+                <p>The bot is designed to encourage competitiveness in counting.</p>
+                <ul>
+                    <li><strong>How to count:</strong> You simply count up, but you cannot count two numbers in a row yourself.</li>
+                    <li><strong>Validation:</strong> The bot adds a checkmark under the message. If you want to know if a number is correct, check who reacted.</li>
+                    <li><strong>Cheating:</strong> Cheating is in fact allowed. Everything is allowed. It's competitive.</li>
+                </ul>
+                <p>Use the command <code>~num</code> if you want to check what the current number is.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <button class="accordion-btn">2. Money & Economy</button>
+        <div class="panel">
+            <div class="panel-content">
+                <p>You get paid for counting. For the digit you counted, you get the respective amount of money (e.g., counting 1 gives 1, counting 15 gives 15).</p>
+                <p>The money is added onto your account <em>when the streak is over</em> to fix money loss evasion.</p>
+                <p><strong>Penalties for failing:</strong><br>
+                    Should you fail to enter the correct number or run out of time, you will lose:</p>
+                <ul>
+                    <li><strong>66%</strong> of what you earned in the current streak (since 1).</li>
+                    <li><strong>33%</strong> of your total money.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <button class="accordion-btn">3. Rules & Sabotage</button>
+        <div class="panel">
+            <div class="panel-content">
+                <p>Rules introduce chaotic mechanics and cost <strong>10,000</strong> to unlock via <code>~unlock</code>. Once unlocked, you can view the available rules with the same command.</p>
+                <ul>
+                    <li>Every rule costs money to apply. The cost scales up depending on the number of rules currently applied (scaling differs from rule to rule).</li>
+                    <li><strong>Sabotage Profit:</strong> Should another counter fail because of an applied rule from you, all their lost money goes to you instead of being lost to the void.</li>
+                    <li><strong>Conflicts:</strong> The rules "slowmode" and "timelimit" cannot overlap. Applying one will replace the other.</li>
+                </ul>
+                <p><strong>Commands:</strong><br>
+                    <code>~rules</code> : View current active rules.<br>
+                    <code>~addrule [rulename] ([argument])</code> : Apply a rule to the current streak.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <button class="accordion-btn">4. Trading & Contracts</button>
+        <div class="panel">
+            <div class="panel-content">
+                <p>You can trade with other counters to (hopefully) make a personal profit.</p>
+                <p><strong>Basic Trading:</strong><br>
+                    Specify what you and/or the other party will receive. Trades can also be one-sided.<br>
+                    Syntax: <code>~tradeoffer @[user] you_get: money: [amount] I_get: money: [amount]</code></p>
+                <hr style="border: 1px solid #cbd5e1; margin: 15px 0;">
+                <p><strong>Contracts:</strong><br>
+                    You can form a limited or unlimited contract with another person, forcing them to recursively pay a certain percentage of their income to you.</p>
+                <p>Syntax: <code>~tradeoffer @[user] you_get: contract: perc: [percentage]% I_get: contract: perc: [percentage]%; limit: [limit]</code></p>
+                <p><em>Note: Money and contracts are interchangeable in a single trade offer.</em></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <button class="accordion-btn">5. Commands, Scores & Prestige</button>
+        <div class="panel">
+            <div class="panel-content">
+                <ul>
+                    <li><code>~scoreboard</code> or <code>~top</code> : Gives you the top scores.</li>
+                    <li><code>~score</code> : Shows your current money with the active streak included.</li>
+                    <li><code>~bal</code> : Shows your current bank balance (spendable money).</li>
+                </ul>
+                <p><strong>Prestige:</strong><br>
+                    Using <code>~prestige</code> gives you a prestige point for every 1 million net worth (wallet plus unlocks). You can spend these points to unlock Number Bases.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <button class="accordion-btn">6. Number Bases</button>
+        <div class="panel">
+            <div class="panel-content">
+                <p>After unlocking a base with Prestige points, you can set the current streak to it.</p>
+                <p><strong>Warning:</strong> Be careful! If you initiate a count in a base you haven't explicitly unlocked yet, you will only receive half of your income.</p>
+                <ul>
+                    <li><strong>Setting a base:</strong> Type <code>1 base n</code> (n being the base you want). For example, <code>1 base 16</code> would start a hexadecimal streak.</li>
+                    <li><strong>Counting:</strong> Once set, you must count in that selected base. For example, the first 5 counts in base 4 would be: <code>0</code>, <code>1</code>, <code>2</code>, <code>3</code>, <code>10</code>.</li>
+                </ul>
+                <p>Use <code>~base</code> to check what the current base is set to.</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Script to handle the accordion opening and closing
+    const accordions = document.querySelectorAll('.accordion-btn');
+
+    accordions.forEach(acc => {
+      acc.addEventListener('click', function() {
+        // Toggle the active class for styling
+        this.classList.toggle('active');
+
+        // Get the associated panel
+        const panel = this.nextElementSibling;
+
+        // Calculate max-height to animate the slide-down
+        if (panel.style.maxHeight) {
+          panel.style.maxHeight = null;
+          panel.style.borderBottomWidth = "0px";
+        } else {
+          panel.style.maxHeight = panel.scrollHeight + "px";
+          panel.style.borderBottomWidth = "2px";
+        }
+      });
+    });
+</script>
+
+</body>
+</html>
