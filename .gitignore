@@ -8,3 +8,4 @@ backend/routes/__pycache__/
 fzk_database.db
 setup_db.py
 frontend/images/002/
+.idea/

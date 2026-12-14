@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>geheimsprache.</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #101113;
+            color: #e8e9ec;
+            font: 16px system-ui;
+            margin: 0;
+        }
+
+        main {
+            max-width: 580px;
+            margin: 8vh auto;
+            padding: 24px;
+        }
+
+        h1 {
+            font-size: 36px;
+            letter-spacing: -2px;
+            margin: 8px 0;
+        }
+
+        small,
+        label {
+            color: #a0a4ac;
+        }
+
+        textarea,
+        input,
+        button {
+            font: inherit;
+            color: inherit;
+            background: #1c1e23;
+            border: 1px solid #383c44;
+            border-radius: 9px;
+            padding: 13px;
+            width: 100%;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        label {
+            display: block;
+            margin: 20px 0 8px;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        nav {
+            display: flex;
+            gap: 8px;
+            margin-top: 28px;
+        }
+
+        button.active,
+        #convert {
+            background: #c5e8d0;
+            color: #14251a;
+            border-color: transparent;
+        }
+
+        #convert {
+            margin-top: 16px;
+        }
+
+        section {
+            background: #191b20;
+            padding: 16px;
+            border-radius: 12px;
+            margin-top: 22px;
+        }
+
+        #output {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            min-height: 70px;
+            font-family: monospace;
+            color: #c5e8d0;
+            padding: 12px 0;
+        }
+
+        #status {
+            min-height: 24px;
+            color: #a0a4ac;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <nav>
+            <button id="enc" class="active">encode</button>
+            <button id="dec">decode</button>
+        </nav>
+
+        <label for="message" id="label">message</label>
+
+        <textarea
+            id="message"
+            maxlength="300"
+            spellcheck="false"
+            autocapitalize="off"
+        ></textarea>
+
+        <label for="key">key</label>
+
+        <input
+            id="key"
+            type="password"
+            maxlength="128"
+            autocomplete="off"
+        >
+
+        <button id="convert">encode</button>
+
+        <section>
+            <small>output</small>
+
+            <div id="output" aria-live="polite"></div>
+
+            <button id="copy" disabled>copy</button>
+        </section>
+
+        <p id="status" role="status"></p>
+    </main>
+
+    <script>
+        const $ = id => document.getElementById(id);
+
+        let mode = "encode";
+        let result = "";
+        let version = 0;
+
+        function clearOutput() {
+            version++;
+            result = "";
+
+            $("output").textContent = "";
+            $("status").textContent = "";
+            $("copy").disabled = true;
+        }
+
+        function selectMode(newMode) {
+            mode = newMode;
+            clearOutput();
+
+            const encoding = mode === "encode";
+
+            $("enc").classList.toggle("active", encoding);
+            $("dec").classList.toggle("active", !encoding);
+
+            $("label").textContent = encoding ? "message" : "percentage";
+            $("message").maxLength = encoding ? 300 : 1600;
+            $("convert").textContent = mode;
+        }
+
+        async function convert() {
+            clearOutput();
+
+            const currentVersion = version;
+            const message = $("message").value;
+            const key = $("key").value;
+            const action = mode;
+
+            $("convert").disabled = true;
+            $("status").textContent = "working...";
+
+            try {
+                const response = await fetch("/api/geheimsprache/convert", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        action: action,
+                        message: message,
+                        key: key
+                    })
+                });
+
+                const data = await response.json();
+
+                if (currentVersion !== version) {
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error(data.error || "request failed");
+                }
+
+                result = data.result;
+
+                $("output").textContent = result || "(empty message)";
+                $("copy").disabled = false;
+
+                if (action === "encode") {
+                    $("status").textContent =
+                        `${message.length} → ${result.length}`;
+                } else {
+                    $("status").textContent = "decoded";
+                }
+
+            } catch (error) {
+                if (currentVersion === version) {
+                    $("status").textContent = error.message;
+                }
+            } finally {
+                $("convert").disabled = false;
+            }
+        }
+
+        async function copyOutput() {
+            try {
+                await navigator.clipboard.writeText(result);
+                $("status").textContent = "copied";
+            } catch {
+                $("status").textContent = "could not copy";
+            }
+        }
+
+        $("enc").onclick = () => selectMode("encode");
+        $("dec").onclick = () => selectMode("decode");
+
+        $("message").oninput = clearOutput;
+        $("key").oninput = clearOutput;
+
+        $("convert").onclick = convert;
+        $("copy").onclick = copyOutput;
+    </script>
+</body>
+</html>

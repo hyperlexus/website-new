@@ -7,7 +7,7 @@ import os
 
 from fw_db.models import db
 from routes.fzk import fzk_bp
-
+from routes.geheimsprache_api import geheimsprache_bp
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -18,7 +18,10 @@ base_dir = os.path.abspath(os.path.dirname(__file__))
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(base_dir, 'fzk_database.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db.init_app(app)
+
 app.register_blueprint(fzk_bp)
+
+app.register_blueprint(geheimsprache_bp)
 
 def load_bot_data():
     db_path = "/home/hyperlexus/blueshellbot2/Storage/pizza_commands.json"
